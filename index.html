@@ -46,8 +46,6 @@ p{margin:6px 0;color:var(--mut)}
     <p>Sua chave (<span id="rn"></span>):</p>
     <div class="key" id="key"></div>
     <button class="btn" id="copy">COPIAR CHAVE</button>
-    <div class="bar"><i id="bar"></i></div>
-    <p>A chave some em <b id="left">50</b>s. Cole no script agora.</p>
   </div>
 </main>
 
@@ -128,11 +126,10 @@ function showKey(id){
   $("rn").textContent = s.name;
   $("key").textContent = atob(s.k);
   let left = CONFIG.keySeconds, copied = false;
-  $("left").textContent = left; $("bar").style.width = "100%";
   $("copy").onclick = () => { navigator.clipboard.writeText(atob(s.k)).then(()=>{ copied = true; $("copy").textContent = "COPIADO ✔"; }).catch(()=>{}); };
   clearInterval(timer);
   timer = setInterval(() => {
-    left--; $("left").textContent = left; $("bar").style.width = (left/CONFIG.keySeconds*100) + "%";
+    left--;
     if(left <= 0){
       clearInterval(timer);
       $("key").textContent = "";
