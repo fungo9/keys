@@ -58,9 +58,9 @@ const CONFIG = {
   keySeconds: 50,
   progressTTLMinutes: 15,
   scripts: {
-    lite:   { name: "MM2 LITE",   k: "R1RWWl9LU0I4MjZCRU4wMjczNg==" },
-    banana: { name: "MM2 BANANA", k: "R1RWWl9YV05SSThQVk8zNg==" },
-    mobile: { name: "MOBILE",     k: "R1RWWl85UThSVkZIUDU4Mg==" }
+    banana: { name: "GTVZ HUB BNN",  k: "R1RWWl9YV05SSThQVk8zNg==" },
+    mobile: { name: "GTVZ HUB SPD",  k: "R1RWWl85UThSVkZIUDU4Mg==" },
+    lite:   { name: "GTVZ HUB LITE", k: "R1RWWl9LU0I4MjZCRU4wMjczNg==" }
   }
 };
 
@@ -76,7 +76,7 @@ function clearAll(){ mem = null; try{ localStorage.removeItem(LS); }catch(e){} }
 function say(t){ $("msg").textContent = t || ""; }
 
 function renderTabs(){
-  const p = load() || { script: "lite" };
+  const p = load() || { script: "banana" };
   $("tabs").innerHTML = "";
   Object.entries(CONFIG.scripts).forEach(([id, s]) => {
     const b = document.createElement("button");
@@ -88,7 +88,7 @@ function renderTabs(){
 }
 
 function render(){
-  const p = load() || { script: "lite" };
+  const p = load() || { script: "banana" };
   [1, 2].forEach(n => {
     const at = p["t" + n];
     if(at && !p["d" + n] && Date.now() - at >= CONFIG.waitSeconds[n - 1]*1000){
@@ -109,7 +109,7 @@ function render(){
   $("o" + n).onclick = () => {
     const url = CONFIG.channels[n - 1];
     if(!/^https?:\/\//.test(url)){ say("Canal " + n + " ainda não configurado no CONFIG."); return; }
-    const p = load() || { script: "lite" };
+    const p = load() || { script: "banana" };
     if(n === 2 && !p.d1) return;
     window.open(url, "_blank", "noopener");
     p["t" + n] = Date.now(); save(p); say(""); render();
