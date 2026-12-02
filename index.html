@@ -52,15 +52,14 @@ p{margin:6px 0;color:var(--mut)}
 </main>
 
 <script>
-/* ===== CONFIGURAÇÃO (edite aqui) ===== */
 const CONFIG = {
   channels: [
-    "https://www.youtube.com/@gt_psicopata?sub_confirmation=1",   // canal 1
-    "https://www.youtube.com/@leproso-7?sub_confirmation=1"       // canal 2
+    "https://www.youtube.com/@gt_psicopata?sub_confirmation=1",
+    "https://www.youtube.com/@leproso-7?sub_confirmation=1"
   ],
-  minSubSeconds: 10,         // tempo mínimo antes de poder confirmar cada inscrição
-  keySeconds: 50,            // quanto tempo a chave fica na tela
-  progressTTLMinutes: 15,    // progresso expira sozinho
+  minSubSeconds: 10,
+  keySeconds: 50,
+  progressTTLMinutes: 15,
   scripts: {
     lite:   { name: "MM2 LITE",   k: "R1RWWl9LU0I4MjZCRU4wMjczNg==" },
     banana: { name: "MM2 BANANA", k: "R1RWWl9YV05SSThQVk8zNg==" },
@@ -74,7 +73,7 @@ let timer = null;
 
 function load(){ let p = null; try{ p = JSON.parse(localStorage.getItem(LS)||"null"); }catch(e){} p = p || mem;
   return (p && Date.now() < p.exp) ? p : null; }
-let mem = null; // reserva em memória caso o armazenamento do navegador esteja bloqueado
+let mem = null;
 function save(p){ p.exp = Date.now() + CONFIG.progressTTLMinutes*60000; mem = p; try{ localStorage.setItem(LS, JSON.stringify(p)); }catch(e){} }
 function clearAll(){ mem = null; try{ localStorage.removeItem(LS); }catch(e){} }
 function say(t){ $("msg").textContent = t || ""; }
@@ -118,7 +117,7 @@ function render(){
 $("bk").onclick = () => {
   const p = load();
   if(!p || !p.d1 || !p.d2) return;
-  clearAll();                      // consome o progresso: recarregar a página reinicia tudo
+  clearAll();
   showKey(p.script);
 };
 
@@ -136,10 +135,10 @@ function showKey(id){
     left--; $("left").textContent = left; $("bar").style.width = (left/CONFIG.keySeconds*100) + "%";
     if(left <= 0){
       clearInterval(timer);
-      $("key").textContent = "";                                   // some da tela
-      if(copied) navigator.clipboard.writeText("").catch(()=>{});  // limpa a área de transferência
+      $("key").textContent = "";
+      if(copied) navigator.clipboard.writeText("").catch(()=>{});
       clearAll();
-      location.replace(location.pathname);                          // reinicia o site
+      location.replace(location.pathname);
     }
   }, 1000);
 }
