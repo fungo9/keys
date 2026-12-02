@@ -33,11 +33,9 @@ p{margin:6px 0;color:var(--mut)}
 
   <div id="flow">
     <div class="step" id="s1"><h2>Passo 1 · Inscreva-se no canal 1</h2>
-      <button class="btn" id="o1">ABRIR CANAL 1</button>
-      <button class="btn hide" id="k1" disabled>JÁ ME INSCREVI</button></div>
+      <button class="btn" id="o1">ABRIR CANAL 1</button></div>
     <div class="step" id="s2"><h2>Passo 2 · Inscreva-se no canal 2</h2>
-      <button class="btn" id="o2">ABRIR CANAL 2</button>
-      <button class="btn hide" id="k2" disabled>JÁ ME INSCREVI</button></div>
+      <button class="btn" id="o2" disabled>ABRIR CANAL 2</button></div>
     <button class="btn" id="bk" disabled>LIBERAR CHAVE</button>
     <div class="msg" id="msg"></div>
   </div>
@@ -55,7 +53,7 @@ const CONFIG = {
     "https://www.youtube.com/@gt_psicopata?sub_confirmation=1",
     "https://www.youtube.com/@leproso-7?sub_confirmation=1"
   ],
-  minSubSeconds: 10,
+  waitSeconds: [50, 20],
   keySeconds: 50,
   progressTTLMinutes: 15,
   scripts: {
@@ -76,22 +74,31 @@ function save(p){ p.exp = Date.now() + CONFIG.progressTTLMinutes*60000; mem = p;
 function clearAll(){ mem = null; try{ localStorage.removeItem(LS); }catch(e){} }
 function say(t){ $("msg").textContent = t || ""; }
 
-function render(){
+function renderTabs(){
   const p = load() || { script: "lite" };
   $("tabs").innerHTML = "";
   Object.entries(CONFIG.scripts).forEach(([id, s]) => {
     const b = document.createElement("button");
     b.className = "tab" + (p.script === id ? " on" : "");
     b.textContent = s.name;
-    b.onclick = () => { clearAll(); save({ script: id }); say(""); render(); };
+    b.onclick = () => { clearAll(); save({ script: id }); say(""); renderTabs(); render(); };
     $("tabs").appendChild(b);
   });
+}
+
+function render(){
+  const p = load() || { script: "lite" };
   [1, 2].forEach(n => {
-    const done = !!p["d" + n], at = p["t" + n];
+    const at = p["t" + n];
+    if(at && !p["d" + n] && Date.now() - at >= CONFIG.waitSeconds[n - 1]*1000){
+      p["d" + n] = true; save(p);
+    }
+    const done = !!p["d" + n];
+    const locked = n === 2 && !p.d1;
+    const left = at ? Math.max(0, Math.ceil(CONFIG.waitSeconds[n - 1] - (Date.now() - at)/1000)) : 0;
     $("s" + n).classList.toggle("done", done);
-    $("o" + n).classList.toggle("hide", done || !!at);
-    $("k" + n).classList.toggle("hide", done || !at);
-    $("k" + n).disabled = !at || (Date.now() - at) < CONFIG.minSubSeconds*1000;
+    $("o" + n).textContent = done ? "✔ CONCLUÍDO" : (at ? "AGUARDE " + left + "s" : "ABRIR CANAL " + n);
+    $("o" + n).disabled = done || !!at || locked;
   });
   $("bk").disabled = !(p.d1 && p.d2);
   return p;
@@ -102,13 +109,9 @@ function render(){
     const url = CONFIG.channels[n - 1];
     if(!/^https?:\/\//.test(url)){ say("Canal " + n + " ainda não configurado no CONFIG."); return; }
     const p = load() || { script: "lite" };
+    if(n === 2 && !p.d1) return;
     window.open(url, "_blank", "noopener");
-    p["t" + n] = Date.now(); save(p); render();
-    const t = setInterval(() => { render(); const q = load(); if(!q || q["d" + n] || !$("k" + n).disabled) clearInterval(t); }, 1000);
-  };
-  $("k" + n).onclick = () => {
-    const p = load(); if(!p) return;
-    p["d" + n] = true; save(p); say(""); render();
+    p["t" + n] = Date.now(); save(p); say(""); render();
   };
 });
 
@@ -140,7 +143,10 @@ function showKey(id){
   }, 1000);
 }
 
+renderTabs();
 render();
+setInterval(() => { if(!$("flow").classList.contains("hide")) render(); }, 500);
+document.addEventListener("visibilitychange", render);
 </script>
 </body>
 </html>
