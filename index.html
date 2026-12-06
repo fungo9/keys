@@ -49,6 +49,8 @@ p{margin:6px 0;color:var(--mut)}
 </main>
 
 <script>
+(function(){
+"use strict";
 const CONFIG = {
   channels: [
     "https://www.youtube.com/@gt_psicopata?sub_confirmation=1",
@@ -58,41 +60,58 @@ const CONFIG = {
   keySeconds: 50,
   progressTTLMinutes: 15,
   scripts: {
-    banana: { name: "GTVZ HUB BNN",  k: "R1RWWl9YV05SSThQVk8zNg==" },
-    mobile: { name: "GTVZ HUB SPD",  k: "R1RWWl85UThSVkZIUDU4Mg==" },
-    lite:   { name: "GTVZ HUB LITE", k: "R1RWWl9LU0I4MjZCRU4wMjczNg==" }
+    banana: { name: "GTVZ HUB BNN", keys: ["112c6f2b136a763465015664042d1060", "112c6f2b13056a497a18360d16541167"] },
+    mobile: { name: "GTVZ HUB SPD", keys: ["112c6f2b130b7042651e287c02571b64", "112c6f2b1360192d05002802035b1265"] },
+    lite: { name: "GTVZ HUB LITE", keys: ["112c6f2b137972380f7a5876172c13644f0a47", "112c6f2b13076f2b001e3607195a1764"] }
   }
 };
 
+const _P = ["Vx9","qL2","!z7","Hn4","Rb#"].join("");
+function dec(h){ let o = ""; for(let i = 0; i < h.length; i += 2) o += String.fromCharCode(parseInt(h.substr(i, 2), 16) ^ _P.charCodeAt((i/2) % _P.length)); return o; }
 const $ = id => document.getElementById(id);
-const LS = "gtvz_progress";
-let timer = null;
+const LS = "gtvz_progress2";
+let timer = null, mem = null;
 
-function load(){ let p = null; try{ p = JSON.parse(localStorage.getItem(LS)||"null"); }catch(e){} p = p || mem;
-  return (p && Date.now() < p.exp) ? p : null; }
-let mem = null;
-function save(p){ p.exp = Date.now() + CONFIG.progressTTLMinutes*60000; mem = p; try{ localStorage.setItem(LS, JSON.stringify(p)); }catch(e){} }
-function clearAll(){ mem = null; try{ localStorage.removeItem(LS); }catch(e){} }
+/* estado: { active: "banana", s: { banana:{t1,d1,t2,d2,exp}, mobile:{...}, ... } } — progresso separado por aba */
+function getState(){
+  let st = null;
+  try{ st = JSON.parse(localStorage.getItem(LS) || "null"); }catch(e){}
+  st = st || mem || {};
+  if(!st.s) st.s = {};
+  if(!CONFIG.scripts[st.active]) st.active = "banana";
+  return st;
+}
+function putState(st){ mem = st; try{ localStorage.setItem(LS, JSON.stringify(st)); }catch(e){} }
+function getCur(st){
+  const p = st.s[st.active];
+  if(p && Date.now() > p.exp){ delete st.s[st.active]; return {}; }
+  return p || {};
+}
+function saveCur(st, p){
+  p.exp = Date.now() + CONFIG.progressTTLMinutes*60000;
+  st.s[st.active] = p; putState(st);
+}
 function say(t){ $("msg").textContent = t || ""; }
 
 function renderTabs(){
-  const p = load() || { script: "banana" };
+  const st = getState();
   $("tabs").innerHTML = "";
   Object.entries(CONFIG.scripts).forEach(([id, s]) => {
     const b = document.createElement("button");
-    b.className = "tab" + (p.script === id ? " on" : "");
+    b.className = "tab" + (st.active === id ? " on" : "");
     b.textContent = s.name;
-    b.onclick = () => { clearAll(); save({ script: id }); say(""); renderTabs(); render(); };
+    b.onclick = () => { const st2 = getState(); st2.active = id; putState(st2); say(""); renderTabs(); render(); };
     $("tabs").appendChild(b);
   });
 }
 
 function render(){
-  const p = load() || { script: "banana" };
+  const st = getState();
+  const p = getCur(st);
   [1, 2].forEach(n => {
     const at = p["t" + n];
     if(at && !p["d" + n] && Date.now() - at >= CONFIG.waitSeconds[n - 1]*1000){
-      p["d" + n] = true; save(p);
+      p["d" + n] = true; saveCur(st, p);
     }
     const done = !!p["d" + n];
     const locked = n === 2 && !p.d1;
@@ -102,35 +121,36 @@ function render(){
     $("o" + n).disabled = done || !!at || locked;
   });
   $("bk").disabled = !(p.d1 && p.d2);
-  return p;
 }
 
 [1, 2].forEach(n => {
   $("o" + n).onclick = () => {
     const url = CONFIG.channels[n - 1];
     if(!/^https?:\/\//.test(url)){ say("Canal " + n + " ainda não configurado no CONFIG."); return; }
-    const p = load() || { script: "banana" };
+    const st = getState(); const p = getCur(st);
     if(n === 2 && !p.d1) return;
     window.open(url, "_blank", "noopener");
-    p["t" + n] = Date.now(); save(p); say(""); render();
+    p["t" + n] = Date.now(); saveCur(st, p); say(""); render();
   };
 });
 
 $("bk").onclick = () => {
-  const p = load();
-  if(!p || !p.d1 || !p.d2) return;
-  clearAll();
-  showKey(p.script);
+  const st = getState(); const p = getCur(st);
+  if(!p.d1 || !p.d2) return;
+  const id = st.active;
+  delete st.s[id]; putState(st);
+  showKey(id);
 };
 
 function showKey(id){
   const s = CONFIG.scripts[id];
+  const key = dec(s.keys[Math.floor(Math.random()*s.keys.length)]);
   $("flow").classList.add("hide"); $("tabs").classList.add("hide");
   $("reveal").classList.remove("hide");
   $("rn").textContent = s.name;
-  $("key").textContent = atob(s.k);
+  $("key").textContent = key;
   let left = CONFIG.keySeconds, copied = false;
-  $("copy").onclick = () => { navigator.clipboard.writeText(atob(s.k)).then(()=>{ copied = true; $("copy").textContent = "COPIADO ✔"; }).catch(()=>{}); };
+  $("copy").onclick = () => { navigator.clipboard.writeText(key).then(()=>{ copied = true; $("copy").textContent = "COPIADO ✔"; }).catch(()=>{}); };
   clearInterval(timer);
   timer = setInterval(() => {
     left--;
@@ -138,7 +158,6 @@ function showKey(id){
       clearInterval(timer);
       $("key").textContent = "";
       if(copied) navigator.clipboard.writeText("").catch(()=>{});
-      clearAll();
       location.replace(location.pathname);
     }
   }, 1000);
@@ -148,6 +167,18 @@ renderTabs();
 render();
 setInterval(() => { if(!$("flow").classList.contains("hide")) render(); }, 500);
 document.addEventListener("visibilitychange", render);
+/* proteções leves */
+document.addEventListener("contextmenu", e => e.preventDefault());
+document.addEventListener("keydown", e => {
+  const k = (e.key || "").toLowerCase();
+  if(e.key === "F12" || (e.ctrlKey && (k === "u" || k === "s")) || (e.ctrlKey && e.shiftKey && "ijc".includes(k))) e.preventDefault();
+});
+setInterval(() => {
+  const t = performance.now();
+  (function(){ debugger; })();
+  if(performance.now() - t > 120){ document.body.innerHTML = ""; clearInterval(timer); }
+}, 1000);
+})();
 </script>
 </body>
 </html>
